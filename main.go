@@ -9,7 +9,7 @@ import (
 
 func main() {
 	http.HandleFunc("GET /health", handler.HealthHandler)
-	http.HandleFunc("/jobs", handler.CreateJobHandler)
+	http.HandleFunc("POST /jobs", handler.CreateJobHandler)
 	
 	err := http.ListenAndServe(":8080", nil)
 	log.Println("Server starting on port 8080")
