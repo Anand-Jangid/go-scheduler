@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
 
@@ -10,8 +9,10 @@ import (
 
 func main() {
 	http.HandleFunc("GET /health", handler.HealthHandler)
+	http.HandleFunc("/jobs", handler.CreateJobHandler)
+	
 	err := http.ListenAndServe(":8080", nil)
-	fmt.Println("Server starting on port: 8080")
+	log.Println("Server starting on port 8080")
 	if err != nil {
 		log.Fatal(err)
 	}
