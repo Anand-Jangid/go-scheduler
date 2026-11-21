@@ -5,15 +5,26 @@ import (
 	"net/http"
 
 	"github.com/Anand-Jangid/go-scheduler/internal/handler"
+	"github.com/Anand-Jangid/go-scheduler/internal/repository"
+	"github.com/Anand-Jangid/go-scheduler/internal/service"
 )
 
 func main() {
-	http.HandleFunc("GET /health", handler.HealthHandler)
-	http.HandleFunc("POST /jobs", handler.CreateJobHandler)
+	repo := repository.NewMemoryRepository()
+	jobService := service.NewJobService(repo)
+	jobHandler := handler.NewJobHandler(jobService)
+
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("/health", handler.HealthHandler)
+	mux.HandleFunc("POST /jobs", jobHandler.CreateJob)
+	mux.HandleFunc("GET /jobs", jobHandler.GetAllJobs)
+	mux.HandleFunc("GET /jobs/{id}", jobHandler.GetJob)
+	mux.HandleFunc("DELETE /jobs/{id}", jobHandler.DeleteJob)
 	
-	err := http.ListenAndServe(":8080", nil)
 	log.Println("Server starting on port 8080")
-	if err != nil {
+	
+	if err := http.ListenAndServe(":8080", mux); err != nil {
 		log.Fatal(err)
 	}
 }

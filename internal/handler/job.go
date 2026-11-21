@@ -2,52 +2,102 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
+	"log"
 	"net/http"
 	"time"
-	"uuid"
 
-	"github.com/Anand-Jangid/go-scheduler/internal/model"
+	"github.com/google/uuid"
+
+	"github.com/Anand-Jangid/go-scheduler/internal/repository"
+	"github.com/Anand-Jangid/go-scheduler/internal/service"
 	"github.com/Anand-Jangid/go-scheduler/internal/util"
 )
 
-func CreateJobHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		util.RespondWithError(w, http.StatusBadRequest,"Method not allowed")
+type JobHandler struct {
+	jobService *service.JobService
+}
+
+func NewJobHandler(jobService *service.JobService) *JobHandler {
+	return &JobHandler{
+		jobService: jobService,
+	}
+}
+
+type CreateJobRequest struct {
+	Name        string    `json:"name"`
+	Payload     string    `json:"payload"`
+	ScheduledAt time.Time `json:"scheduled_at"`
+}
+
+func (j *JobHandler) CreateJob(w http.ResponseWriter, r *http.Request) {
+	var req CreateJobRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		util.RespondWithError(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
 
-	var req model.Job
+	job, err := j.jobService.CreateJob(r.Context(), req.Name, req.Payload, req.ScheduledAt)
 
-	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
-		util.RespondWithError(w, http.StatusBadRequest,"Invalid JSON payload")
+		util.RespondWithError(w, http.StatusBadRequest, err.Error())
 		return
-	}
-
-	if req.Name == "" {
-		util.RespondWithError(w, http.StatusBadRequest,"Job name is required")
-		return
-	}
-
-	if req.ScheduledAt.IsZero() {
-		util.RespondWithError(w, http.StatusBadRequest,"Scheduled time is required")
-		return
-	}
-
-	if req.ScheduledAt.Before(time.Now()) {
-		util.RespondWithError(w, http.StatusBadRequest, "Schedule time cannot be in past")
-		return
-	}
-
-	id := uuid.NewV7()
-	
-	job := model.Job {
-		Id: id,
-		Name: req.Name,
-		Payload: req.Payload,
-		ScheduledAt: req.ScheduledAt,
-		CreatedAt: time.Now(),
 	}
 
 	util.RespondWithJSON(w, http.StatusCreated, job)
+}
+
+func (j *JobHandler) GetAllJobs(w http.ResponseWriter, r *http.Request) {
+	jobs, err := j.jobService.GetAllJobs(r.Context())
+
+	if err != nil {
+		util.RespondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	util.RespondWithJSON(w, http.StatusOK, jobs)
+}
+
+func (j *JobHandler) GetJob(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+
+	if err != nil {
+		util.RespondWithError(w, http.StatusBadRequest, "Invalid job id")
+		return
+	}
+
+	job, err := j.jobService.GetJob(r.Context(), id)
+
+	if errors.Is(err, repository.ErrorNotFound) {
+		util.RespondWithError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	if err != nil {
+		util.RespondWithError(w, http.StatusInternalServerError, "Unable to fetch job")
+		return
+	}
+	util.RespondWithJSON(w, http.StatusOK, job)
+}
+
+func (j *JobHandler) DeleteJob(w http.ResponseWriter, r *http.Request) {
+	id, err := uuid.Parse(r.PathValue("id"))
+
+	if err != nil {
+		log.Println(err.Error())
+		util.RespondWithError(w, http.StatusBadRequest, "Invalid job id")
+		return
+	}
+
+	err = j.jobService.DeleteJob(r.Context(), id)
+
+	if errors.Is(err, repository.ErrorNotFound) {
+		util.RespondWithError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	if err != nil {
+		util.RespondWithError(w, http.StatusInternalServerError, "Unable to delete job")
+		return
+	}
+	util.RespondWithJSON(w, http.StatusNoContent, nil)
 }
