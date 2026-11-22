@@ -1,0 +1,81 @@
+package repository
+
+import (
+	"context"
+	"errors"
+
+	db "github.com/Anand-Jangid/go-scheduler/db/sqlc"
+	"github.com/Anand-Jangid/go-scheduler/internal/model"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+// PostgresJobRepository implements JobRepository on top of the sqlc-generated
+// queries. All SQL lives in db/query/*.sql; this type only maps between
+// application models (model.Job) and database models (db.Job).
+type PostgresJobRepository struct {
+	queries db.Querier
+}
+
+func NewPostgresJobRepository(queries db.Querier) *PostgresJobRepository {
+	return &PostgresJobRepository{queries: queries}
+}
+
+func toModel(j db.Job) model.Job {
+	return model.Job{
+		Id:          uuid.UUID(j.ID.Bytes),
+		Name:        j.Name,
+		Payload:     j.Payload,
+		ScheduledAt: j.ScheduledAt.Time,
+		CreatedAt:   j.CreatedAt.Time,
+	}
+}
+
+func (r *PostgresJobRepository) Create(ctx context.Context, job model.Job) error {
+	_, err := r.queries.CreateJob(ctx, db.CreateJobParams{
+		ID:          pgtype.UUID{Bytes: job.Id, Valid: true},
+		Name:        job.Name,
+		Payload:     job.Payload,
+		ScheduledAt: pgtype.Timestamptz{Time: job.ScheduledAt, Valid: true},
+		CreatedAt:   pgtype.Timestamptz{Time: job.CreatedAt, Valid: true},
+	})
+	return err
+}
+
+func (r *PostgresJobRepository) GetById(ctx context.Context, id uuid.UUID) (model.Job, error) {
+	dbJob, err := r.queries.GetJobByID(ctx, pgtype.UUID{Bytes: id, Valid: true})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Job{}, ErrorNotFound
+	}
+	if err != nil {
+		return model.Job{}, err
+	}
+	return toModel(dbJob), nil
+}
+
+func (r *PostgresJobRepository) GetAll(ctx context.Context) ([]model.Job, error) {
+	dbJobs, err := r.queries.GetAllJobs(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	jobs := make([]model.Job, 0, len(dbJobs))
+	for _, dbJob := range dbJobs {
+		jobs = append(jobs, toModel(dbJob))
+	}
+	return jobs, nil
+}
+
+func (r *PostgresJobRepository) Delete(ctx context.Context, id uuid.UUID) error {
+	rowsAffected, err := r.queries.DeleteJob(ctx, pgtype.UUID{Bytes: id, Valid: true})
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return ErrorNotFound
+	}
+	return nil
+}
+
+var _ JobRepository = (*PostgresJobRepository)(nil)

@@ -1,16 +1,35 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
+	"os"
 
+	db "github.com/Anand-Jangid/go-scheduler/db/sqlc"
+	"github.com/Anand-Jangid/go-scheduler/internal/database"
 	"github.com/Anand-Jangid/go-scheduler/internal/handler"
 	"github.com/Anand-Jangid/go-scheduler/internal/repository"
 	"github.com/Anand-Jangid/go-scheduler/internal/service"
 )
 
 func main() {
-	repo := repository.NewMemoryRepository()
+	ctx := context.Background()
+
+	databaseURL := os.Getenv("DB_URL")
+	if databaseURL == "" {
+		log.Fatalf("DB_URL is required")
+	}
+
+	dbPool, err := database.NewPostgresPool(ctx, databaseURL)
+	if err != nil {
+		log.Fatalf("Error in connecting DB: %v", err)
+	}
+	defer dbPool.Close()
+
+	queries := db.New(dbPool)
+
+	repo := repository.NewPostgresJobRepository(queries)
 	jobService := service.NewJobService(repo)
 	jobHandler := handler.NewJobHandler(jobService)
 
