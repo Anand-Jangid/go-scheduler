@@ -11,6 +11,7 @@ import (
 )
 
 type Querier interface {
+	ClaimingPendingJobs(ctx context.Context, limit int32) ([]Job, error)
 	CreateJob(ctx context.Context, arg CreateJobParams) (Job, error)
 	DeleteJob(ctx context.Context, id pgtype.UUID) (int64, error)
 	GetAllJobs(ctx context.Context) ([]Job, error)

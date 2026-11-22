@@ -9,9 +9,17 @@ import (
 )
 
 type Job struct {
-	ID          pgtype.UUID        `json:"id"`
-	Name        string             `json:"name"`
-	Payload     string             `json:"payload"`
-	ScheduledAt pgtype.Timestamptz `json:"scheduled_at"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ID           pgtype.UUID        `json:"id"`
+	Name         string             `json:"name"`
+	Payload      string             `json:"payload"`
+	ScheduledAt  pgtype.Timestamptz `json:"scheduled_at"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	Status       string             `json:"status"`
+	AttemptCount int16              `json:"attempt_count"`
+	MaxAttempts  int16              `json:"max_attempts"`
+	RunAt        pgtype.Timestamptz `json:"run_at"`
+	LastError    pgtype.Text        `json:"last_error"`
+	StartedAt    pgtype.Timestamptz `json:"started_at"`
+	CompletedAt  pgtype.Timestamptz `json:"completed_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }

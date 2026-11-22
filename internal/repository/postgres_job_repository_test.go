@@ -26,7 +26,15 @@ func (f *fakeQuerier) CreateJob(_ context.Context, arg db.CreateJobParams) (db.J
 	if f.err != nil {
 		return db.Job{}, f.err
 	}
-	j := db.Job(arg)
+	j := db.Job{
+		ID:          arg.ID,
+		Name:        arg.Name,
+		Payload:     arg.Payload,
+		ScheduledAt: arg.ScheduledAt,
+		CreatedAt:   arg.CreatedAt,
+		Status:      "pending",
+		MaxAttempts: 5,
+	}
 	f.jobs[arg.ID.Bytes] = j
 	return j, nil
 }
@@ -62,6 +70,12 @@ func (f *fakeQuerier) DeleteJob(_ context.Context, id pgtype.UUID) (int64, error
 	}
 	delete(f.jobs, id.Bytes)
 	return 1, nil
+}
+
+// ClaimingPendingJobs is not used by PostgresJobRepository yet; it only exists
+// so the fake satisfies db.Querier.
+func (f *fakeQuerier) ClaimingPendingJobs(_ context.Context, _ int32) ([]db.Job, error) {
+	return nil, f.err
 }
 
 var _ db.Querier = (*fakeQuerier)(nil)

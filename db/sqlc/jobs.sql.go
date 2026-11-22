@@ -11,6 +11,62 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimingPendingJobs = `-- name: ClaimingPendingJobs :many
+WITH jobs_to_claim AS (
+    SELECT id
+    FROM jobs
+    WHERE status = 'pending'
+        AND run_at <= NOW()
+        AND attempt_count < max_attempts
+    ORDER BY run_at ASC, created_at ASC
+    LIMIT $1
+    FOR UPDATE SKIP LOCKED
+)
+UPDATE jobs 
+SET 
+    status = 'running',
+    started_at = NOW(),
+    updated_at = NOW(),
+    attempt_count = attempt_count + 1
+FROM jobs_to_claim
+WHERE jobs.id = jobs_to_claim.id
+RETURNING jobs.id, jobs.name, jobs.payload, jobs.scheduled_at, jobs.created_at, jobs.status, jobs.attempt_count, jobs.max_attempts, jobs.run_at, jobs.last_error, jobs.started_at, jobs.completed_at, jobs.updated_at
+`
+
+func (q *Queries) ClaimingPendingJobs(ctx context.Context, limit int32) ([]Job, error) {
+	rows, err := q.db.Query(ctx, claimingPendingJobs, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Job
+	for rows.Next() {
+		var i Job
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Payload,
+			&i.ScheduledAt,
+			&i.CreatedAt,
+			&i.Status,
+			&i.AttemptCount,
+			&i.MaxAttempts,
+			&i.RunAt,
+			&i.LastError,
+			&i.StartedAt,
+			&i.CompletedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createJob = `-- name: CreateJob :one
 INSERT INTO jobs (
     id,
@@ -20,7 +76,7 @@ INSERT INTO jobs (
     created_at
 )
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, name, payload, scheduled_at, created_at
+RETURNING id, name, payload, scheduled_at, created_at, status, attempt_count, max_attempts, run_at, last_error, started_at, completed_at, updated_at
 `
 
 type CreateJobParams struct {
@@ -46,6 +102,14 @@ func (q *Queries) CreateJob(ctx context.Context, arg CreateJobParams) (Job, erro
 		&i.Payload,
 		&i.ScheduledAt,
 		&i.CreatedAt,
+		&i.Status,
+		&i.AttemptCount,
+		&i.MaxAttempts,
+		&i.RunAt,
+		&i.LastError,
+		&i.StartedAt,
+		&i.CompletedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -64,7 +128,7 @@ func (q *Queries) DeleteJob(ctx context.Context, id pgtype.UUID) (int64, error) 
 }
 
 const getAllJobs = `-- name: GetAllJobs :many
-SELECT id, name, payload, scheduled_at, created_at
+SELECT id, name, payload, scheduled_at, created_at, status, attempt_count, max_attempts, run_at, last_error, started_at, completed_at, updated_at
 FROM jobs
 ORDER BY created_at DESC
 `
@@ -84,6 +148,14 @@ func (q *Queries) GetAllJobs(ctx context.Context) ([]Job, error) {
 			&i.Payload,
 			&i.ScheduledAt,
 			&i.CreatedAt,
+			&i.Status,
+			&i.AttemptCount,
+			&i.MaxAttempts,
+			&i.RunAt,
+			&i.LastError,
+			&i.StartedAt,
+			&i.CompletedAt,
+			&i.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -96,7 +168,7 @@ func (q *Queries) GetAllJobs(ctx context.Context) ([]Job, error) {
 }
 
 const getJobByID = `-- name: GetJobByID :one
-SELECT id, name, payload, scheduled_at, created_at
+SELECT id, name, payload, scheduled_at, created_at, status, attempt_count, max_attempts, run_at, last_error, started_at, completed_at, updated_at
 FROM jobs
 WHERE id = $1
 `
@@ -110,6 +182,14 @@ func (q *Queries) GetJobByID(ctx context.Context, id pgtype.UUID) (Job, error) {
 		&i.Payload,
 		&i.ScheduledAt,
 		&i.CreatedAt,
+		&i.Status,
+		&i.AttemptCount,
+		&i.MaxAttempts,
+		&i.RunAt,
+		&i.LastError,
+		&i.StartedAt,
+		&i.CompletedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }
