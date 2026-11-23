@@ -214,5 +214,4 @@ func TestConcurrentAccess(t *testing.T) {
 	}
 }
 
-// Compile-time check that the implementation satisfies the interface.
-var _ JobRepository = (*MemoryJobRepository)(nil)
+

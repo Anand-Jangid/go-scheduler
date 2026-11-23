@@ -2,7 +2,9 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"sync"
+
 	"github.com/google/uuid"
 
 	"github.com/Anand-Jangid/go-scheduler/internal/model"
@@ -91,3 +93,10 @@ func (r *MemoryJobRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	delete(r.jobs, id)
 	return nil
 }
+
+func (r *MemoryJobRepository) ClaimPendingJobs (ctx context.Context, limit int32) ([]model.Job, error) {
+	return nil, fmt.Errorf("Method not implemented")
+}
+
+// Compile-time check that the implementation satisfies the interface.
+var _ JobRepository = (*MemoryJobRepository)(nil)

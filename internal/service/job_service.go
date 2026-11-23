@@ -63,3 +63,11 @@ func (s *JobService) GetAllJobs(ctx context.Context) ([]model.Job, error) {
 func (s *JobService) DeleteJob(ctx context.Context, id uuid.UUID) error {
 	return s.repo.Delete(ctx, id)
 }
+
+func (s *JobService) ClaimPendingJobs(ctx context.Context, limit int32) ([]model.Job, error) {
+    if limit <= 0 {
+        return nil, errors.New("limit must be greater than zero")
+    }
+
+    return s.repo.ClaimPendingJobs(ctx, limit)
+}

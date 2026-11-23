@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	db "github.com/Anand-Jangid/go-scheduler/db/sqlc"
 	"github.com/Anand-Jangid/go-scheduler/internal/model"
@@ -76,6 +77,19 @@ func (r *PostgresJobRepository) Delete(ctx context.Context, id uuid.UUID) error 
 		return ErrorNotFound
 	}
 	return nil
+}
+
+func (r *PostgresJobRepository) ClaimPendingJobs (ctx context.Context, limit int32) ([]model.Job, error) {
+	jobs, err := r.queries.ClaimingPendingJobs(ctx, limit)
+	if err != nil {
+		return nil, fmt.Errorf("Claiming pending jobs: %w", err)
+	}
+
+	modelJobs := make([]model.Job, 0, len(jobs))
+	for _, job := range jobs {
+		modelJobs = append(modelJobs, toModel(job))
+	}
+	return modelJobs, nil
 }
 
 var _ JobRepository = (*PostgresJobRepository)(nil)

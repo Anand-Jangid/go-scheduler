@@ -18,5 +18,6 @@ type JobRepository interface {
 	GetById(ctx context.Context, id uuid.UUID) (model.Job, error)
 	GetAll(ctx context.Context) ([] model.Job, error)
 	Delete(ctx context.Context, id uuid.UUID) error
+	ClaimPendingJobs(ctx context.Context, limit int32) ([]model.Job, error)
 }
 
