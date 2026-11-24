@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"sync"
-	"time"
 
 	"github.com/google/uuid"
 
@@ -16,20 +15,6 @@ type MemoryJobRepository struct {
 	jobs map[uuid.UUID]model.Job
 }
 
-// MarkJobCompleted implements [JobRepository].
-func (r *MemoryJobRepository) MarkJobCompleted(ctx context.Context, id uuid.UUID) error {
-	panic("unimplemented")
-}
-
-// MarkJobFailed implements [JobRepository].
-func (r *MemoryJobRepository) MarkJobFailed(ctx context.Context, id uuid.UUID, executionError string) error {
-	panic("unimplemented")
-}
-
-// MarkJobForRetry implements [JobRepository].
-func (r *MemoryJobRepository) MarkJobForRetry(ctx context.Context, id uuid.UUID, nextRunAt time.Time, executionError string) error {
-	panic("unimplemented")
-}
 
 func NewMemoryRepository() *MemoryJobRepository {
 	return &MemoryJobRepository{

@@ -11,9 +11,10 @@ import (
 	"github.com/Anand-Jangid/go-scheduler/internal/retry"
 )
 
+
 type Processor struct {
 	executor 		executor.JobExecutor
-	repository 		repository.JobRepository
+	repository 		repository.JobStateRepository
 
 	baseDelay		time.Duration
 	maxDelay		time.Duration
@@ -22,7 +23,7 @@ type Processor struct {
 
 func NewProcessor(
 	executor executor.JobExecutor,
-	repository repository.JobRepository,
+	repository repository.JobStateRepository,
 	baseDelay time.Duration,
 	maxDelay time.Duration,
 ) *Processor {
