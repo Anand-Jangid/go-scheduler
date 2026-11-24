@@ -193,3 +193,61 @@ func (q *Queries) GetJobByID(ctx context.Context, id pgtype.UUID) (Job, error) {
 	)
 	return i, err
 }
+
+const markJobCompleted = `-- name: MarkJobCompleted :exec
+UPDATE jobs
+SET
+    status = 'completed',
+    completed_at = NOW(),
+    updated_at = NOW()
+WHERE id = $1
+  AND status = 'running'
+`
+
+func (q *Queries) MarkJobCompleted(ctx context.Context, id pgtype.UUID) error {
+	_, err := q.db.Exec(ctx, markJobCompleted, id)
+	return err
+}
+
+const markJobFailed = `-- name: MarkJobFailed :exec
+UPDATE jobs
+SET
+    status = 'failed',
+    last_error = $2,
+    updated_at = NOW()
+WHERE id = $1
+    AND status = 'running'
+`
+
+type MarkJobFailedParams struct {
+	ID        pgtype.UUID `json:"id"`
+	LastError pgtype.Text `json:"last_error"`
+}
+
+func (q *Queries) MarkJobFailed(ctx context.Context, arg MarkJobFailedParams) error {
+	_, err := q.db.Exec(ctx, markJobFailed, arg.ID, arg.LastError)
+	return err
+}
+
+const markJobForRetry = `-- name: MarkJobForRetry :exec
+UPDATE jobs
+SET
+    status = 'pending',
+    run_at = $2,
+    last_error = $3,
+    started_at = NULL,
+    updated_at = NOW()
+WHERE id = $1
+AND status = 'running'
+`
+
+type MarkJobForRetryParams struct {
+	ID        pgtype.UUID        `json:"id"`
+	RunAt     pgtype.Timestamptz `json:"run_at"`
+	LastError pgtype.Text        `json:"last_error"`
+}
+
+func (q *Queries) MarkJobForRetry(ctx context.Context, arg MarkJobForRetryParams) error {
+	_, err := q.db.Exec(ctx, markJobForRetry, arg.ID, arg.RunAt, arg.LastError)
+	return err
+}

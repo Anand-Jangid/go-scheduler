@@ -47,3 +47,34 @@ SET
 FROM jobs_to_claim
 WHERE jobs.id = jobs_to_claim.id
 RETURNING jobs.*;
+
+
+-- name: MarkJobCompleted :exec
+UPDATE jobs
+SET
+    status = 'completed',
+    completed_at = NOW(),
+    updated_at = NOW()
+WHERE id = $1
+  AND status = 'running';
+
+-- name: MarkJobForRetry :exec
+UPDATE jobs
+SET
+    status = 'pending',
+    run_at = $2,
+    last_error = $3,
+    started_at = NULL,
+    updated_at = NOW()
+WHERE id = $1
+AND status = 'running';
+
+
+-- name: MarkJobFailed :exec
+UPDATE jobs
+SET
+    status = 'failed',
+    last_error = $2,
+    updated_at = NOW()
+WHERE id = $1
+    AND status = 'running';

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	db "github.com/Anand-Jangid/go-scheduler/db/sqlc"
 	"github.com/Anand-Jangid/go-scheduler/internal/model"
@@ -17,6 +18,40 @@ import (
 // application models (model.Job) and database models (db.Job).
 type PostgresJobRepository struct {
 	queries db.Querier
+}
+
+// MarkJobCompleted implements [JobRepository].
+func (r *PostgresJobRepository) MarkJobCompleted(ctx context.Context, id uuid.UUID) error {
+	return r.queries.MarkJobCompleted(ctx, pgtype.UUID{Bytes: id, Valid: true})
+}
+
+// MarkJobFailed implements [JobRepository].
+func (r *PostgresJobRepository) MarkJobFailed(ctx context.Context, id uuid.UUID, executionError string) error {
+	return r.queries.MarkJobFailed(ctx, db.MarkJobFailedParams{
+		ID: pgtype.UUID{Bytes: id, Valid: true},
+		LastError: pgtype.Text{
+			String: executionError,
+			Valid: true,
+		},
+	})
+}
+
+// MarkJobForRetry implements [JobRepository].
+func (r *PostgresJobRepository) MarkJobForRetry(ctx context.Context, id uuid.UUID, nextRunAt time.Time, executionError string) error {
+	return r.queries.MarkJobForRetry(ctx, db.MarkJobForRetryParams{
+		ID: pgtype.UUID{
+			Bytes: id,
+			Valid: true,
+		},
+		RunAt: pgtype.Timestamptz{
+			Time: nextRunAt,
+			Valid: true,
+		},
+		LastError: pgtype.Text{
+			String: executionError,
+			Valid: true,
+		},
+	})
 }
 
 func NewPostgresJobRepository(queries db.Querier) *PostgresJobRepository {
@@ -79,7 +114,7 @@ func (r *PostgresJobRepository) Delete(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
-func (r *PostgresJobRepository) ClaimPendingJobs (ctx context.Context, limit int32) ([]model.Job, error) {
+func (r *PostgresJobRepository) ClaimPendingJobs(ctx context.Context, limit int32) ([]model.Job, error) {
 	jobs, err := r.queries.ClaimingPendingJobs(ctx, limit)
 	if err != nil {
 		return nil, fmt.Errorf("Claiming pending jobs: %w", err)

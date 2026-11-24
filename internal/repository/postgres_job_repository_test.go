@@ -18,6 +18,21 @@ type fakeQuerier struct {
 	err  error
 }
 
+// MarkJobCompleted implements [sqlc.Querier].
+func (f *fakeQuerier) MarkJobCompleted(ctx context.Context, id pgtype.UUID) error {
+	panic("unimplemented")
+}
+
+// MarkJobFailed implements [sqlc.Querier].
+func (f *fakeQuerier) MarkJobFailed(ctx context.Context, arg db.MarkJobFailedParams) error {
+	panic("unimplemented")
+}
+
+// MarkJobForRetry implements [sqlc.Querier].
+func (f *fakeQuerier) MarkJobForRetry(ctx context.Context, arg db.MarkJobForRetryParams) error {
+	panic("unimplemented")
+}
+
 func newFakeQuerier() *fakeQuerier {
 	return &fakeQuerier{jobs: map[[16]byte]db.Job{}}
 }

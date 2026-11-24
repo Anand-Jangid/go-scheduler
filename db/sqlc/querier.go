@@ -16,6 +16,9 @@ type Querier interface {
 	DeleteJob(ctx context.Context, id pgtype.UUID) (int64, error)
 	GetAllJobs(ctx context.Context) ([]Job, error)
 	GetJobByID(ctx context.Context, id pgtype.UUID) (Job, error)
+	MarkJobCompleted(ctx context.Context, id pgtype.UUID) error
+	MarkJobFailed(ctx context.Context, arg MarkJobFailedParams) error
+	MarkJobForRetry(ctx context.Context, arg MarkJobForRetryParams) error
 }
 
 var _ Querier = (*Queries)(nil)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -11,10 +12,24 @@ import (
 )
 
 type MemoryJobRepository struct {
-	mu			sync.RWMutex
-	jobs 		map[uuid.UUID]model.Job
+	mu   sync.RWMutex
+	jobs map[uuid.UUID]model.Job
 }
 
+// MarkJobCompleted implements [JobRepository].
+func (r *MemoryJobRepository) MarkJobCompleted(ctx context.Context, id uuid.UUID) error {
+	panic("unimplemented")
+}
+
+// MarkJobFailed implements [JobRepository].
+func (r *MemoryJobRepository) MarkJobFailed(ctx context.Context, id uuid.UUID, executionError string) error {
+	panic("unimplemented")
+}
+
+// MarkJobForRetry implements [JobRepository].
+func (r *MemoryJobRepository) MarkJobForRetry(ctx context.Context, id uuid.UUID, nextRunAt time.Time, executionError string) error {
+	panic("unimplemented")
+}
 
 func NewMemoryRepository() *MemoryJobRepository {
 	return &MemoryJobRepository{
@@ -22,12 +37,10 @@ func NewMemoryRepository() *MemoryJobRepository {
 	}
 }
 
-
 func (r *MemoryJobRepository) Create(ctx context.Context, job model.Job) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -40,8 +53,7 @@ func (r *MemoryJobRepository) Create(ctx context.Context, job model.Job) error {
 	return nil
 }
 
-
-func (r *MemoryJobRepository) GetById(ctx context.Context, id uuid.UUID) (model.Job, error){
+func (r *MemoryJobRepository) GetById(ctx context.Context, id uuid.UUID) (model.Job, error) {
 	if err := ctx.Err(); err != nil {
 		return model.Job{}, err
 	}
@@ -58,12 +70,10 @@ func (r *MemoryJobRepository) GetById(ctx context.Context, id uuid.UUID) (model.
 	return job, nil
 }
 
-
-func (r *MemoryJobRepository) GetAll(ctx context.Context) ([] model.Job, error) {
+func (r *MemoryJobRepository) GetAll(ctx context.Context) ([]model.Job, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-
 
 	r.mu.RLock()
 	defer r.mu.RUnlock()
@@ -76,7 +86,6 @@ func (r *MemoryJobRepository) GetAll(ctx context.Context) ([] model.Job, error) 
 
 	return jobs, nil
 }
-
 
 func (r *MemoryJobRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	if err := ctx.Err(); err != nil {
@@ -94,7 +103,7 @@ func (r *MemoryJobRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *MemoryJobRepository) ClaimPendingJobs (ctx context.Context, limit int32) ([]model.Job, error) {
+func (r *MemoryJobRepository) ClaimPendingJobs(ctx context.Context, limit int32) ([]model.Job, error) {
 	return nil, fmt.Errorf("Method not implemented")
 }
 

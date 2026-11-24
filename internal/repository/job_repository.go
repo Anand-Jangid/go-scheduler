@@ -3,6 +3,8 @@ package repository
 import (
 	"context"
 	"errors"
+	"time"
+
 	"github.com/google/uuid"
 
 	"github.com/Anand-Jangid/go-scheduler/internal/model"
@@ -19,5 +21,19 @@ type JobRepository interface {
 	GetAll(ctx context.Context) ([] model.Job, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	ClaimPendingJobs(ctx context.Context, limit int32) ([]model.Job, error)
+	MarkJobCompleted(ctx context.Context, id uuid.UUID) error
+	
+	MarkJobForRetry(
+	    ctx context.Context,
+	    id uuid.UUID,
+	    nextRunAt time.Time,
+	    executionError string,
+	) error
+	
+	MarkJobFailed(
+	    ctx context.Context,
+	    id uuid.UUID,
+	    executionError string,
+	) error
 }
 
