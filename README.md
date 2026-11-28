@@ -1,6 +1,39 @@
 # go-scheduler
 
-## Running
+## Running with Docker (recommended)
+
+Requires Docker with Compose v2.
+
+```bash
+cp .env.example .env        # then edit POSTGRES_PASSWORD (and anything else you want)
+docker compose up -d --build
+curl http://localhost:8080/health
+```
+
+This starts Postgres, applies the migrations in `migrations/`, then starts the app.
+Data persists in the `pgdata` volume (remove it with `docker compose down --volumes`).
+
+Passwords containing URL-special characters (`@ : / ? #`) must be URL-encoded.
+
+### Configuration
+
+| Variable            | Default     | Description                                   |
+|---------------------|-------------|-----------------------------------------------|
+| `DB_URL`            | (required)  | Postgres connection string (set by compose)   |
+| `PORT`              | `8080`      | HTTP listen port                              |
+| `POSTGRES_USER`     | `scheduler` | Compose only: database user                   |
+| `POSTGRES_PASSWORD` | (required)  | Compose only: database password               |
+| `POSTGRES_DB`       | `scheduler` | Compose only: database name                   |
+| `POSTGRES_PORT`     | `5432`      | Compose only: host port for Postgres          |
+
+To run only the image against your own Postgres (apply `migrations/*.up.sql` first):
+
+```bash
+docker build -t go-scheduler .
+docker run --rm -p 8080:8080 -e DB_URL="postgres://user:pass@host:5432/db?sslmode=disable" go-scheduler
+```
+
+## Running locally
 
 ```bash
 # Apply the schema once
